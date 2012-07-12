@@ -20,3 +20,9 @@ ifeq ($(TARGET_SOC),exynos4x12)
 include hardware/samsung/exynos4x12.mk
 endif
 endif
+
+ifeq ($(TARGET_BOARD_PLATFORM),s5pc110)
+ifneq ($(TARGET_BOOTLOADER_BOARD_NAME),herring)
+include hardware/samsung/s5pc110.mk
+endif
+endif
