@@ -26,5 +26,5 @@
   <string name="mdnie_mode_title_head">מצב</string>
   <string name="mdnie_mode_summary_head">הגדר מצב mDNIe</string>
   <string name="mdnie_negative_title_head">מצב שלילי (נגטיב)</string>
-  <string name="mdnie_negative_summary_head">הפעל/בטל צבעים הפוכים</string>
+  <string name="mdnie_negative_summary_head">הפעל/השבת צבעים הפוכים</string>
 </resources>
