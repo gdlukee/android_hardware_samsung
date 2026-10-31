@@ -21,11 +21,13 @@ std::string CameraDevice::kDeviceVersion = "1.1";
 
 CameraDevice::CameraDevice(
         sp<SamsungCameraModule> module, const std::string& cameraId,
-        const SortedVector<std::pair<std::string, std::string>>& cameraDeviceNames)
+        const SortedVector<std::pair<std::string, std::string>>& cameraDeviceNames,
+        TorchStatusChangeFn torchCallback)
     : mModule(module),
       mCameraId(cameraId),
       mDisconnected(false),
-      mCameraDeviceNames(cameraDeviceNames) {
+      mCameraDeviceNames(cameraDeviceNames),
+      mTorchCallback(torchCallback) {
     mCameraIdInt = atoi(mCameraId.c_str());
     // Should not reach here as provider also validate ID
     if (mCameraIdInt < 0) {
@@ -359,6 +361,9 @@ ndk::ScopedAStatus CameraDevice::setTorchMode(bool in_on) {
         status = getAidlStatus(mModule->setTorchMode(mCameraId.c_str(), in_on));
         if (status == Status::OK) {
             mTorchStrengthLevel = 1;
+            if (mTorchCallback) {
+                mTorchCallback(mCameraId, in_on ? TorchModeStatus::AVAILABLE_ON : TorchModeStatus::AVAILABLE_OFF);
+            }
         }
     }
     return fromStatus(status);
@@ -392,7 +397,12 @@ ndk::ScopedAStatus CameraDevice::getTorchStrengthLevel(int32_t* _aidl_return) {
 std::shared_ptr<CameraDeviceSession> CameraDevice::createSession(
         camera3_device_t* device, const camera_metadata_t* deviceInfo,
         const std::shared_ptr<ICameraDeviceCallback>& callback) {
-    return ndk::SharedRefBase::make<CameraDeviceSession>(device, deviceInfo, callback);
+    auto closeCb = [this]() {
+        if (mTorchCallback) {
+            mTorchCallback(mCameraId, TorchModeStatus::AVAILABLE_OFF);
+        }
+    };
+    return ndk::SharedRefBase::make<CameraDeviceSession>(device, deviceInfo, callback, closeCb);
 }
 
 binder_status_t CameraDevice::dump(int fd, const char** args, uint32_t numArgs) {
