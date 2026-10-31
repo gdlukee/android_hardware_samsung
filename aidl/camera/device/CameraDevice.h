@@ -10,6 +10,8 @@
 
 #include <SamsungCameraModule.h>
 #include <aidl/android/hardware/camera/common/Status.h>
+#include <aidl/android/hardware/camera/common/TorchModeStatus.h>
+#include <functional>
 #include <aidl/android/hardware/camera/device/BnCameraDevice.h>
 
 namespace android {
@@ -20,6 +22,7 @@ namespace implementation {
 
 using ::aidl::android::hardware::camera::common::CameraResourceCost;
 using ::aidl::android::hardware::camera::common::Status;
+using ::aidl::android::hardware::camera::common::TorchModeStatus;
 using ::aidl::android::hardware::camera::device::BnCameraDevice;
 using ::aidl::android::hardware::camera::device::CameraMetadata;
 using ::aidl::android::hardware::camera::device::ICameraDeviceCallback;
@@ -30,13 +33,16 @@ using ::android::hardware::camera::common::helper::SamsungCameraModule;
 
 class CameraDevice : public BnCameraDevice {
   public:
+    using TorchStatusChangeFn = std::function<void(const std::string&, TorchModeStatus)>;
+  public:
     // Called by provider HAL.
     // Provider HAL must ensure the uniqueness of CameraDevice object per cameraId, or there could
     // be multiple CameraDevice trying to access the same physical camera.  Also, provider will have
     // to keep track of all CameraDevice objects in order to notify CameraDevice when the underlying
     // camera is detached.
     CameraDevice(sp<SamsungCameraModule> module, const std::string& cameraId,
-                 const SortedVector<std::pair<std::string, std::string>>& cameraDeviceNames);
+                 const SortedVector<std::pair<std::string, std::string>>& cameraDeviceNames,
+                 TorchStatusChangeFn torchCallback = nullptr);
     virtual ~CameraDevice();
 
     ndk::ScopedAStatus getCameraCharacteristics(CameraMetadata* _aidl_return) override;
@@ -82,6 +88,7 @@ class CameraDevice : public BnCameraDevice {
     int32_t mTorchStrengthLevel = 1;
 
     const SortedVector<std::pair<std::string, std::string>>& mCameraDeviceNames;
+    TorchStatusChangeFn mTorchCallback = nullptr;
 
     // gating access to mSession and mDisconnected
     mutable Mutex mLock;
