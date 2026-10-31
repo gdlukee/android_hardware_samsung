@@ -61,8 +61,11 @@ typedef void(callbacks_notify_t)(const struct camera3_callback_ops*, const camer
 
 class CameraDeviceSession : public BnCameraDeviceSession, protected camera3_callback_ops {
   public:
+    using CloseCallback = std::function<void()>;
+  public:
     CameraDeviceSession(camera3_device_t*, const camera_metadata_t* deviceInfo,
-                        const std::shared_ptr<ICameraDeviceCallback>&);
+                        const std::shared_ptr<ICameraDeviceCallback>&,
+                        CloseCallback closeCallback = nullptr);
     virtual ~CameraDeviceSession();
     // Caller must use this method to check if CameraDeviceSession ctor failed
     bool isInitFailed() { return mInitFail; }
@@ -145,6 +148,7 @@ class CameraDeviceSession : public BnCameraDeviceSession, protected camera3_call
         uint8_t aePrecaptureTrigger;
     };
 
+    CloseCallback mCloseCallback = nullptr;
     camera3_device_t* mDevice;
     const uint32_t mDeviceVersion;
     const bool mFreeBufEarly;

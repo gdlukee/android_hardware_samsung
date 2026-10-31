@@ -47,8 +47,10 @@ buffer_handle_t CameraDeviceSession::sEmptyBuffer = nullptr;
 
 CameraDeviceSession::CameraDeviceSession(camera3_device_t* device,
                                          const camera_metadata_t* deviceInfo,
-                                         const std::shared_ptr<ICameraDeviceCallback>& callback)
+                                         const std::shared_ptr<ICameraDeviceCallback>& callback,
+                                         CloseCallback closeCallback)
     : camera3_callback_ops({&sProcessCaptureResult, &sNotify, nullptr, nullptr}),
+      mCloseCallback(closeCallback),
       mDevice(device),
       mDeviceVersion(device->common.version),
       mFreeBufEarly(shouldFreeBufEarly()),
@@ -1362,6 +1364,10 @@ ndk::ScopedAStatus CameraDeviceSession::close() {
         ATRACE_BEGIN("camera3->close");
         mDevice->common.close(&mDevice->common);
         ATRACE_END();
+
+        if (mCloseCallback) {
+            mCloseCallback();
+        }
 
         // free all imported buffers
         Mutex::Autolock _l(mInflightLock);

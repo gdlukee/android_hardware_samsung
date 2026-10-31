@@ -419,8 +419,18 @@ ndk::ScopedAStatus CameraProvider::getCameraDeviceInterface(
     }
 
     ALOGV("Constructing camera device");
+    auto torchCb = [this](const std::string& camId, TorchModeStatus status) {
+        Mutex::Autolock _l(mCbLock);
+        if (mCallbacks != nullptr) {
+            for (auto const& deviceNamePair : mCameraDeviceNames) {
+                if (camId.empty() || deviceNamePair.first == camId) {
+                    mCallbacks->torchModeStatusChange(deviceNamePair.second, status);
+                }
+            }
+        }
+    };
     std::shared_ptr<CameraDevice> deviceImpl =
-            ndk::SharedRefBase::make<CameraDevice>(mModule, cameraId, mCameraDeviceNames);
+            ndk::SharedRefBase::make<CameraDevice>(mModule, cameraId, mCameraDeviceNames, torchCb);
     if (deviceImpl == nullptr || deviceImpl->isInitFailed()) {
         ALOGE("%s: camera device %s init failed!", __FUNCTION__, cameraId.c_str());
         *_aidl_return = nullptr;
